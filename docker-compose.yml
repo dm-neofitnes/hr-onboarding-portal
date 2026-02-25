@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hr-onboarding-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: hr_onboarding
+      MYSQL_USER: hr_user
+      MYSQL_PASSWORD: hr_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - hr-network
+
+  app:
+    build: .
+    container_name: hr-onboarding-app
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://hr_user:hr_password@mysql:3306/hr_onboarding
+      JWT_SECRET: your-jwt-secret-change-in-production
+      PORT: 3000
+      VITE_APP_ID: proj_hr_onboarding_001
+      VITE_APP_TITLE: "HR Onboarding Portal"
+      OAUTH_SERVER_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - hr-network
+
+volumes:
+  mysql_data:
+
+networks:
+  hr-network:
+    driver: bridge
